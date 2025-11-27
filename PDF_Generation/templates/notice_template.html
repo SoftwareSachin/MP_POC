@@ -1,0 +1,214 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>LCMS Notice - {{ case.case_id }}</title>
+<style>
+body { 
+    font-family: Arial, sans-serif; 
+    margin: 40px;
+    line-height: 1.6;
+    color: #333;
+}
+.header {
+    border-bottom: 3px solid #2c3e50;
+    padding-bottom: 20px;
+    margin-bottom: 30px;
+}
+h1 { 
+    font-size: 24px;
+    color: #2c3e50;
+    margin: 0;
+}
+h2 { 
+    font-size: 18px;
+    color: #34495e;
+    margin-top: 25px;
+    margin-bottom: 15px;
+}
+.case-info {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-left: 4px solid #3498db;
+    margin: 20px 0;
+}
+.case-info p {
+    margin: 8px 0;
+}
+.missing-items {
+    margin-top: 20px;
+}
+table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    margin-top: 15px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+th, td { 
+    border: 1px solid #ddd; 
+    padding: 12px;
+    text-align: left;
+}
+th { 
+    background-color: #3498db;
+    color: white;
+    font-weight: bold;
+}
+tr:nth-child(even) {
+    background-color: #f8f9fa;
+}
+tr:hover {
+    background-color: #e8f4f8;
+}
+.citation {
+    font-style: italic;
+    color: #7f8c8d;
+    font-size: 0.9em;
+}
+.footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 2px solid #ecf0f1;
+    font-size: 0.9em;
+    color: #7f8c8d;
+    text-align: center;
+}
+.no-missing {
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+    padding: 15px;
+    border-radius: 5px;
+    margin: 20px 0;
+}
+</style>
+</head>
+<body>
+<div class="header">
+    <h1>LCMS Notice of Deficiency</h1>
+    <p style="color: #7f8c8d; margin-top: 5px;">Labour Case Management System</p>
+</div>
+
+<div class="case-info">
+    <h2>Case Information</h2>
+    <p><strong>Case ID:</strong> {{ case.case_id }}</p>
+    
+    {% if case.subject %}
+    <p><strong>Subject:</strong> {{ case.subject }}</p>
+    {% endif %}
+    
+    {% if case.act and case.section %}
+    <p><strong>Act:</strong> {{ case.act }} - Section {{ case.section }}</p>
+    {% elif case.act_section %}
+    <p><strong>Act/Section:</strong> {{ case.act_section }}</p>
+    {% endif %}
+    
+    {% if case.nature_of_dispute %}
+    <p><strong>Nature of Dispute:</strong> {{ case.nature_of_dispute }}</p>
+    {% endif %}
+    
+    {% if case.date_of_incident %}
+    <p><strong>Date of Incident:</strong> {{ case.date_of_incident }}</p>
+    {% endif %}
+    
+    <h3 style="margin-top: 15px; margin-bottom: 10px; font-size: 16px; color: #2c3e50;">Parties</h3>
+    
+    {% if case.applicant %}
+    <p><strong>Applicant:</strong> 
+        {% if case.applicant.name %}
+            {{ case.applicant.name }}
+        {% else %}
+            N/A
+        {% endif %}
+        {% if case.applicant.applicant_type %}
+            ({{ case.applicant.applicant_type }})
+        {% endif %}
+    </p>
+    {% endif %}
+    
+    {% if case.respondent %}
+    <p><strong>Respondent:</strong> 
+        {% if case.respondent.name %}
+            {{ case.respondent.name }}
+        {% else %}
+            N/A
+        {% endif %}
+    </p>
+    {% endif %}
+    
+    {% if case.employment_details %}
+    <h3 style="margin-top: 15px; margin-bottom: 10px; font-size: 16px; color: #2c3e50;">Employment Details</h3>
+    
+    {% if case.employment_details.designation %}
+    <p><strong>Designation:</strong> {{ case.employment_details.designation }}</p>
+    {% endif %}
+    
+    {% if case.employment_details.length_of_service %}
+    <p><strong>Length of Service:</strong> {{ case.employment_details.length_of_service }}</p>
+    {% endif %}
+    
+    {% if case.employment_details.employee_start_date %}
+    <p><strong>Start Date:</strong> {{ case.employment_details.employee_start_date }}</p>
+    {% endif %}
+    
+    {% if case.employment_details.employee_termination_date %}
+    <p><strong>Termination Date:</strong> {{ case.employment_details.employee_termination_date }}</p>
+    {% endif %}
+    
+    {% if case.employment_details.claimed_gratuity_amount %}
+    <p><strong>Claimed Gratuity Amount:</strong> ₹{{ case.employment_details.claimed_gratuity_amount }}</p>
+    {% endif %}
+    
+    {% if case.employment_details.last_pay_certificate %}
+    <p><strong>Last Pay Certificate:</strong> {{ case.employment_details.last_pay_certificate }}</p>
+    {% endif %}
+    {% endif %}
+    
+    <h3 style="margin-top: 15px; margin-bottom: 10px; font-size: 16px; color: #2c3e50;">Jurisdiction</h3>
+    
+    {% if case.labour_office_district %}
+    <p><strong>Labour Office District:</strong> {{ case.labour_office_district }}</p>
+    {% endif %}
+    
+    {% if case.jurisdiction %}
+    <p><strong>Jurisdiction:</strong> {{ case.jurisdiction }}</p>
+    {% endif %}
+</div>
+
+<div class="missing-items">
+    <h2>Deficiency Items</h2>
+    {% if missing_items %}
+    <table>
+        <thead>
+            <tr>
+                <th>Field</th>
+                <th>Description</th>
+                <th>Legal Citation</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in missing_items %}
+            <tr>
+                <td><strong>{{ item.field }}</strong></td>
+                <td>{{ item.description }}</td>
+                <td class="citation">{{ item.citation if item.citation else 'See relevant labour act / filing rules' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="no-missing">
+        <strong>✓ All Required Documents Complete</strong>
+        <p>No deficiencies found. Case is ready for processing.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="footer">
+    <hr />
+    <p>Generated by LCMS Notice Generation System</p>
+    <p>This is an automated notice. Please review all information carefully.</p>
+</div>
+</body>
+</html>
+

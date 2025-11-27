@@ -1,0 +1,18 @@
+# Security
+.env
+.env.local
+*.key
+*.pem
+secrets.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.log
+
+# IDE
+.vscode/
+.idea/

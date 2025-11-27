@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <title>Labour Notice</title>
+  <style>
+    @page { size: A4; margin: 20mm 15mm; }
+    body { font-family: "Noto Sans Devanagari", sans-serif; color: #000; font-size: 12px; line-height: 1.4; }
+    
+    /* Header Section */
+    .gov-header { text-align: center; font-size: 16px; font-weight: bold; text-decoration: underline; margin-bottom: 15px; }
+    .header-meta { width: 100%; margin-bottom: 15px; }
+    .header-meta td { vertical-align: top; }
+    .right-align { text-align: right; }
+    
+    /* Title */
+    .doc-title { text-align: center; font-weight: bold; font-size: 14px; margin: 10px 0; text-decoration: underline; }
+    
+    /* To Section */
+    .to-section { margin-bottom: 15px; font-weight: bold; }
+    .address-box { margin-left: 0px; font-weight: normal; }
+
+    /* Field Table */
+    table.fields { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+    table.fields th, table.fields td { border: 1px solid #000; padding: 6px; text-align: left; vertical-align: top; }
+    table.fields th { background-color: #f2f2f2; width: 30%; font-weight: bold; }
+
+    /* Body Text */
+    .body-text { text-align: justify; margin-bottom: 15px; line-height: 1.6; }
+    
+    /* Instructions */
+    .instructions { margin-bottom: 20px; }
+    .instructions ul { margin: 0; padding-left: 20px; }
+
+    /* Footer */
+    .footer { margin-top: 40px; }
+    .footer-table { width: 100%; border: none; }
+    .footer-table td { border: none; vertical-align: bottom; }
+    
+    .note { font-size: 10px; font-style: italic; margin-top: 5px; }
+  </style>
+</head>
+<body>
+
+  <div class="gov-header">मध्य प्रदेश सरकार</div>
+
+  <table class="header-meta">
+    <tr>
+      <td>
+        {{ jurisdiction | default('') }}<br/>
+        <strong>जिला:</strong> {{ labour_office_district | default('') }}<br/>
+        <strong>कार्यालय / Office:</strong> {{ jurisdiction | default('') }}
+      </td>
+      <td class="right-align">
+        <strong>पत्र संख्या:</strong> {{ case_file_details.letter_no | default('') }}<br/>
+        <strong>दिनांक:</strong> {{ case_file_details.letter_date | default('') }}
+      </td>
+    </tr>
+  </table>
+
+  <div class="doc-title">{{ title | default("उपस्थिति/उत्तर देने की सूचना") }}</div>
+
+  <div class="to-section">
+    प्रति,<br/>
+    {{ respondent.name }}<br/>
+    <div class="address-box">
+        {% set r = respondent.address %} 
+        {{ r.house_no | default('') }}{% if r.area %}, {{ r.area }}{% endif %}{% if r.city_village %}, {{ r.city_village }}{% endif %}{% if r.district %} — {{ r.district }}{% endif %}{% if r.pincode %} - {{ r.pincode }}{% endif %}
+    </div>
+  </div>
+
+  <table class="fields">
+    <tr>
+        <th>विषय / Subject</th>
+        <td>{{ subject }} <br/> ({{ nature_of_dispute }})</td>
+    </tr>
+    <tr>
+        <th>अनुप्रयोग / Act</th>
+        <td>{{ act }} — {{ section }}</td>
+    </tr>
+    <tr>
+        <th>घटना का दिनांक / Date of incident</th>
+        <td>{{ date_of_incident }}</td>
+    </tr>
+    <tr>
+        <th>आवेदक / Applicant</th>
+        <td>
+            {{ applicant.name }}<br/>
+            पिता/पति: {{ applicant.father_or_husband_name | default('') }}<br/>
+            लिंग: {{ applicant.gender | default('') }} | जन्मतिथि: {{ applicant.dob | default('') }}<br/>
+            प्रकार: {{ applicant.applicant_type | default('') }}<br/>
+            संपर्क: {{ applicant.mobile_no | default('') }}{% if applicant.email %} | {{ applicant.email }}{% endif %}<br/>
+            पता: {% set a = applicant.address %} {{ a.house_no | default('') }}{% if a.area %}, {{ a.area }}{% endif %}{% if a.city_village %}, {{ a.city_village }}{% endif %}{% if a.district %} — {{ a.district }}{% endif %}{% if a.pincode %} - {{ a.pincode }}{% endif %}
+        </td>
+    </tr>
+    <tr>
+        <th>पद / Designation</th>
+        <td>{{ employment_details.designation | default('') }}</td>
+    </tr>
+    <tr>
+        <th>प्रारम्भ / समाप्ति तिथि</th>
+        <td>
+            प्रारम्भ: {{ employment_details.employee_start_date | default('') }}<br/>
+            समाप्ति: {{ employment_details.employee_termination_date | default('') }}
+        </td>
+    </tr>
+    <tr>
+        <th>दावा राशि / Claimed amount</th>
+        <td>₹ {{ employment_details.claimed_gratuity_amount | default('') }}</td>
+    </tr>
+    <tr>
+        <th>सेवा काल / Length of service</th>
+        <td>{{ employment_details.length_of_service | default('') }}</td>
+    </tr>
+    <tr>
+        <th>प्रशासकीय विवरण / Labour Office</th>
+        <td>{{ labour_office_district }}</td>
+    </tr>
+    <tr>
+        <th>अनुलग्नक दस्तावेज</th>
+        <td>
+            पहचान प्रमाण: {{ documents_attached.identity_proof | default('No') }}<br/>
+            रोजगार प्रमाण: {{ documents_attached.employment_proof | default('No') }}<br/>
+            शिकायत विवरण: {{ documents_attached.grievance_details | default('No') }}<br/>
+            अन्य: {{ documents_attached.supporting_evidence | default('No') }}
+        </td>
+    </tr>
+  </table>
+
+  <div class="body-text">
+    पत्र संख्या <strong>{{ case_id }}</strong> के संदर्भ में सूचित किया जाता है कि उपर्युक्त आवेदन ({{ subject }}) के संबंध में आपको
+    अपना लिखित उत्तर एवं आवश्यक प्रशासकीय प्रमाण एवं उपयुक्त दस्तावेज
+    <strong>{{ case_file_details.reply_deadline | default('') }}</strong> तक प्रस्तुत करना सुनिश्चित करें। 
+    <br/><br/>
+    नियत तारीख पर आपकी उपस्थिति अपेक्षित है: <strong>{{ case_file_details.next_hearing_date | default('') }}</strong>
+    <br/>
+    समय: <strong>{{ case_file_details.hearing_time | default("10:00 AM") }}</strong>.
+    <br/><br/>
+    यदि आप उपस्थिति नहीं देते या उत्तर जमा नहीं करते तो प्रकरण आपके विरुद्ध अनुपस्थितिपूर्वक (ex-parte) सुनवाई कर लिया जाएगा।
+  </div>
+
+  <div class="instructions">
+    <strong>दस्तावेज़ प्रस्तुत करने हेतु निर्देश:</strong>
+    <ul>
+        <li>कर्मचारी के सेवा विवरण (Service record) प्रस्तुत करें।</li>
+        <li>वेतन पर्चियाँ व अंतिम वेतन प्रमाणपत्र संलग्न करें।</li>
+        <li>यदि किसी पूर्व समझौते/भुगतान के प्रमाण हों तो संलग्न करें।</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    <div class="note">नोट: आवेदन की प्रति एवं प्रासंगिक दस्तावेज आवेदनकर्ता को सचिवालय द्वारा प्रेषित की जा रही है।</div>
+    <div class="note">नोट: यह सूचना अधिकृत कार्यालयी कार्यवाही हेतु जारी की जा रही है।</div>
+    
+    <table class="footer-table" style="margin-top: 30px;">
+        <tr>
+            <td style="width: 50%;">
+                {% if case_file_details.cc %}
+                <strong>प्रति (CC):</strong><br/>
+                {{ case_file_details.cc }}
+                {% endif %}
+            </td>
+            <td style="text-align: right;">
+                सहायक / सचिव<br/><br/>
+                (हस्ताक्षर)<br/>
+                {{ jurisdiction | default('Labour Department') }}
+            </td>
+        </tr>
+    </table>
+  </div>
+
+</body>
+</html>

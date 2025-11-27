@@ -1,0 +1,196 @@
+<!doctype html>
+
+<html lang="hi">
+
+<head>
+
+<meta charset="utf-8"/>
+
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+
+<title>नोटशीट - {{ case_number | default('') }}</title>
+
+<style>
+
+    body {
+
+      font-family: "Noto Sans Devanagari", "DejaVu Sans", Arial, sans-serif;
+
+      margin: 18px;
+
+      color: #111;
+
+      font-size: 14px;
+
+      line-height: 1.35;
+
+    }
+
+    .paper { max-width:780px; margin:0 auto; border: none; padding: 10px 18px; }
+
+    .top { text-align:center; margin-bottom:8px; font-weight:700; font-size:16px; }
+
+    .subtitle { text-align:center; font-size:13px; margin-bottom:8px; }
+
+    .case-meta { margin-top:6px; }
+
+    .two-col { display:flex; justify-content:space-between; gap:12px; }
+
+    .left, .right { width:48%; }
+
+    .label { font-weight:700; display:inline-block; min-width:120px; }
+
+    .subject { margin-top:12px; font-weight:700; text-decoration:underline; }
+
+    .body { margin-top:10px; white-space:pre-wrap; }
+
+    .scan { margin-top:14px; text-align:center; }
+
+    img.scan-img { max-width:100%; height:auto; border:1px solid #ddd; }
+
+    .footer { margin-top:18px; display:flex; justify-content:space-between; align-items:flex-end; font-size:13px; }
+
+    .small { font-size:12px; color:#333; }
+
+    @media print { body { margin:8mm; } }
+
+</style>
+
+</head>
+
+<body>
+
+<div class="paper">
+
+ 
+
+    <!-- Header like scanned note -->
+
+<div class="top">{{ office_header_title | default('कार्यालय नियंत्रक, भुगतान ऑफ ग्रेच्युटी एक्ट 1972') }}</div>
+
+    {% if office_header_subtitle %}
+
+<div class="subtitle">{{ office_header_subtitle }}</div>
+
+    {% endif %}
+
+ 
+
+    <div class="case-meta two-col">
+
+<div class="left">
+
+        {% if applicant_name %}
+
+<div><span class="label">आवेदक के नाम:</span> {{ applicant_name }}</div>
+
+        {% endif %}
+
+        {% if applicant_address %}
+
+<div><span class="label">निवासी:</span> {{ applicant_address }}</div>
+
+        {% endif %}
+
+        {% if applicant_mobile %}
+
+<div><span class="label">मो.</span> {{ applicant_mobile }}</div>
+
+        {% endif %}
+
+</div>
+
+ 
+
+      <div class="right" style="text-align:right;">
+
+        {% if respondent_designation %}
+
+<div>{{ respondent_designation }}</div>
+
+        {% endif %}
+
+        {% if respondent_office %}
+
+<div>{{ respondent_office }}</div>
+
+        {% endif %}
+
+        {% if case_number %}
+
+<div style="margin-top:18px;"><strong>प्रकरण क्रमांक:</strong> {{ case_number }}</div>
+
+        {% endif %}
+
+</div>
+
+</div>
+
+ 
+
+    <div class="subject">
+
+      {% if complaint_subject %}
+
+        विषय: {{ complaint_subject }}
+
+      {% else %}
+
+        विषय:
+
+      {% endif %}
+
+</div>
+
+ 
+
+    <div class="body">
+
+      {% if complaint_body %}
+
+        {{ complaint_body }}
+
+      {% else %}
+
+        आवेदक/आवेदिका द्वारा प्रस्तुत आवेदन पत्र उपर्युक्त ग्रेच्युटी प्राप्त करने हेतु प्रेषित किया गया है। प्रकरण की बहस/अनुमोदन हेतु रेकॉर्ड संलग्न किया गया है।
+
+      {% endif %}
+
+</div>
+
+ 
+
+    <div class="footer">
+
+<div class="small">
+
+        {% if prepared_by_name %}प्रस्तुतकर्ता: {{ prepared_by_name }}{% endif %}
+
+</div>
+
+<div class="small" style="text-align:right;">
+
+        {% if signing_authority_name %}
+
+<div>{{ signing_authority_name }}</div>
+
+        {% endif %}
+
+        {% if signing_authority_designation %}
+
+<div>{{ signing_authority_designation }}</div>
+
+        {% endif %}
+
+</div>
+
+</div>
+
+ 
+
+  </div>
+
+</body>
+
+</html>
+
