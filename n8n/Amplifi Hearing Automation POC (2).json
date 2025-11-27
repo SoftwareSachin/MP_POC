@@ -1,0 +1,355 @@
+{
+  "name": "Amplifi Hearing Automation POC",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "process-hearing",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "name": "Webhook (Trigger)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -864,
+        816
+      ],
+      "id": "35da9e51-2acd-4665-b1cb-4221ed62b63c",
+      "webhookId": "a6bfb49b-e83f-40ea-936f-ea3c75ef6981",
+      "notes": "Officer clicks 'Generate Summary'. Receives { meetingUrl, caseId }"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.microsoft.com/v1.0/me/onlineMeetings/{{ $json.value[0].id }}/transcripts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "name": "HTTP Request (List Transcripts)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        -192,
+        912
+      ],
+      "id": "3639a0c8-78eb-43df-b1ed-8f31b44c7fd5",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "Uz7ZVNeB1OJ3ZCX8",
+          "name": "Unnamed credential"
+        }
+      },
+      "notes": "Get Transcript ID"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.microsoft.com/v1.0/me/onlineMeetings/{{ $node[\"Get Meeting ID\"].json.value[0].id }}/transcripts/{{ $json.value[0].id }}/content",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "text/vtt"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "name": "HTTP Request (Download Raw)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        32,
+        912
+      ],
+      "id": "86c241be-d231-4f17-a1ad-b7938bff5bcf",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "Uz7ZVNeB1OJ3ZCX8",
+          "name": "Unnamed credential"
+        }
+      },
+      "notes": "Downloads WebVTT/Text content"
+    },
+    {
+      "parameters": {
+        "url": "https://rrbbhopal.gov.in/2025/Corrigendum-1%20%20CEN%2008_2024.pdf",
+        "options": {}
+      },
+      "name": "Fetch Handwritten PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        320,
+        720
+      ],
+      "id": "751ba5f6-2a8d-4fa7-8f83-691c7b91207d",
+      "notes": "Simulates fetching the Clerk's uploaded file"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "name": "Merge Node",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2,
+      "position": [
+        608,
+        816
+      ],
+      "id": "3e1bd8b1-f3cf-4e25-a32b-027e1b7baea2",
+      "notes": "Combines AI Summary + PDF File data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pseudo-code for merging text summary into PDF\n// In a real scenario, use an external API like APITemplate.io or Python library here\n\nconst summary = $input.item.json.content; // From OpenAI\nconst pdfBinary = $input.item.binary; // From Handwritten fetch\n\nreturn {\n  json: {\n    fileName: `Final_Order_Sheet_${$node[\"Webhook (Trigger)\"].json[\"body\"][\"caseId\"]}.pdf`,\n    status: \"Merged Successfully\",\n    summaryPreview: summary\n  }\n};"
+      },
+      "name": "Code (Create Final PDF)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        832,
+        816
+      ],
+      "id": "1959952c-cec3-4dd5-8226-10cb08427ee3"
+    },
+    {
+      "parameters": {
+        "resource": "blob",
+        "operation": "create",
+        "container": {
+          "__rl": true,
+          "mode": "id",
+          "value": "output-pdfs"
+        },
+        "blobCreate": "={{ $json.fileName }}",
+        "options": {},
+        "requestOptions": {}
+      },
+      "id": "4905002f-4e43-4cf7-8eef-2e2e62e395bc",
+      "name": "Azure Storage",
+      "type": "n8n-nodes-base.azureStorage",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        816
+      ],
+      "credentials": {
+        "azureStorageSharedKeyApi": {
+          "id": "yTFdONpALy7R443Y",
+          "name": "Azure Storage account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Data fetch karein (Safety check ke saath)\nconst inputData = $input.item.json;\n\n// Check karein ki data root mein hai ya 'body' ke andar\nlet url = inputData.meetingUrl || (inputData.body && inputData.body.meetingUrl);\n\n// Agar abhi bhi URL nahi mila, to error throw karein\nif (!url) {\n  throw new Error(\"ERROR: 'meetingUrl' nahi mila! Webhook node ka output check karein.\");\n}\n\n// 2. Gande \"%%\" ko \"%\" mein badlo (Curl fix)\n// Hum safely replace karenge sirf tab jab url string ho\nif (typeof url === 'string') {\n    url = url.replace(/%%/g, '%');\n}\n\n// 3. URL Decode karo\nconst decodedUrl = decodeURIComponent(url);\n\n// 4. Regex se \"Oid\" (Organizer ID) dhundho\nconst oidMatch = decodedUrl.match(/\"Oid\"\\s*:\\s*\"([a-f0-9\\-]+)\"/i);\nconst tidMatch = decodedUrl.match(/\"Tid\"\\s*:\\s*\"([a-f0-9\\-]+)\"/i);\n\nif (oidMatch && oidMatch[1]) {\n  return {\n    json: {\n      organizerId: oidMatch[1],\n      tenantId: tidMatch ? tidMatch[1] : null,\n      cleanUrl: url\n    }\n  };\n} else {\n  throw new Error(\"Organizer ID (Oid) URL mein nahi mila! Check karein ki ye lamba wala link hai ya nahi.\");\n}"
+      },
+      "id": "d5dfaa03-a0fd-401c-8d91-806cd1611a40",
+      "name": "Extract Meeting ID from URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.microsoft.com/v1.0/me/onlineMeetings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$filter",
+              "value": "=JoinWebUrl eq '{{ $json.cleanUrl }}'"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -416,
+        912
+      ],
+      "id": "e9a0e75b-a89e-4221-a339-cb8b5dcb17c3",
+      "name": "Get Meeting ID",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "Uz7ZVNeB1OJ3ZCX8",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={{ $json.data }}"
+            },
+            {}
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "instructions": "You are a legal assistant. Extract key discussion points, decisions, and action items from this transcript."
+        }
+      },
+      "id": "01d47282-a7ad-49ce-971d-1d9c67b439ee",
+      "name": "OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2,
+      "position": [
+        256,
+        912
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "fp5sdiMUDHBiFRBj",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request (List Transcripts)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (Download Raw)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (Download Raw)": {
+      "main": [
+        [
+          {
+            "node": "OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Handwritten PDF": {
+      "main": [
+        [
+          {
+            "node": "Merge Node",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Node": {
+      "main": [
+        [
+          {
+            "node": "Code (Create Final PDF)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook (Trigger)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Handwritten PDF",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Meeting ID from URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code (Create Final PDF)": {
+      "main": [
+        [
+          {
+            "node": "Azure Storage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Meeting ID from URL": {
+      "main": [
+        [
+          {
+            "node": "Get Meeting ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Meeting ID": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (List Transcripts)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Merge Node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "2098b152-27ba-4ffb-ba0e-49b98d1aab1f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1bc927545fd922aaac659fe0429ba1236f5a24165c6bc7049e9604d3928289ae"
+  },
+  "id": "scKZTgblBV6CO78x",
+  "tags": []
+}
